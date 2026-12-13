@@ -1,0 +1,44 @@
+concurrency:
+  cancel-in-progress: false
+  group: security
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  scan_chart:
+    if: ${{ github.event_name == 'schedule' || inputs.scan_chart }}
+    runs-on: [self-hosted]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.75.0
+      - env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+        run: bash script/security.sh scan_chart
+    timeout-minutes: 30
+  scan_image:
+    if: ${{ github.event_name == 'schedule' || inputs.scan_image }}
+    runs-on: [self-hosted]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: aquasecurity/setup-trivy@v0.3.1
+        with:
+          version: v0.75.0
+      - env:
+          GH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
+          TRIVY_USERNAME: ${{ github.actor }}
+        run: bash script/security.sh scan_image
+    timeout-minutes: 90
+name: security
+on:
+  schedule:
+    - cron: "0 20 * * *"
+  workflow_dispatch:
+    inputs:
+      scan_chart: { default: false, type: boolean }
+      scan_image: { default: false, type: boolean }
+permissions:
+  contents: read
+  packages: read

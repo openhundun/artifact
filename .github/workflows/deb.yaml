@@ -7,20 +7,20 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: bash deb/sh.sh job__rndis_host step__build
+      - run: bash source/deb/sh.sh job__rndis_host step__build
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash deb/sh.sh job__rndis_host step__release
+        run: bash source/deb/sh.sh job__rndis_host step__release
     timeout-minutes: 10
   rtl8852bu:
     if: ${{ inputs.rtl8852bu }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - run: bash deb/sh.sh job__rtl8852bu step__build
+      - run: bash source/deb/sh.sh job__rtl8852bu step__build
       - env:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: bash deb/sh.sh job__rtl8852bu step__release
+        run: bash source/deb/sh.sh job__rtl8852bu step__release
     timeout-minutes: 10
 name: deb
 on:

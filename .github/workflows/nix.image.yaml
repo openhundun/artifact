@@ -1,0 +1,23 @@
+defaults:
+  run:
+    shell: bash --noprofile --norc -euo pipefail {0}
+jobs:
+  nix:
+    env:
+      DOCKER_CONFIG: ${{ github.workspace }}/../docker-config-nix
+    runs-on: [self-hosted]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: docker/login-action@v4
+        with:
+          password: ${{ secrets.GITHUB_TOKEN }}
+          registry: ghcr.io
+          username: ${{ github.actor }}
+      - run: bash source/image/nix/sh.sh job__nix step__build
+    timeout-minutes: 60
+name: image/nix
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+  packages: write
