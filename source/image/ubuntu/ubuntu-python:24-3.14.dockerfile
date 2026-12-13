@@ -1,7 +1,7 @@
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS builder
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS builder
 ARG TARGETARCH
 ARG PYTHON_DOWNLOAD_URL_AMD64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.14.11+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
 ARG PYTHON_DOWNLOAD_URL_ARM64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.14.11+20261211-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
@@ -125,7 +125,7 @@ RUN \
     rm -rf /tmp/patch-pip-vendor.py && \
     find /tmp/python-src -type d -name __pycache__ -prune -exec rm -rf {} +
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS runtime
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS runtime
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1"
 ENV PIP_INDEX_URL="https://mirrors.cernet.edu.cn/pypi/web/simple"
 ENV PYTHONDONTWRITEBYTECODE="1"

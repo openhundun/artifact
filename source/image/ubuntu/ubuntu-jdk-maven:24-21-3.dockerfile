@@ -1,7 +1,7 @@
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS maven-config
+FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS maven-config
 RUN mkdir -p /opt/maven/conf
 RUN tee /opt/maven/conf/settings.xml > /dev/null <<EOF
 <?xml version="1.0" encoding="UTF-8" ?>
@@ -23,13 +23,13 @@ RUN tee /opt/maven/conf/settings.xml > /dev/null <<EOF
 </settings>
 EOF
 
-FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS ubuntu-maven
+FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS ubuntu-maven
 ENV MAVEN_HOME="/opt/maven"
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 COPY --from=docker.io/library/maven:3-eclipse-temurin-8 /usr/share/maven /opt/maven
 COPY --from=maven-config /opt/maven/conf/settings.xml /opt/maven/conf/settings.xml
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-jdk:24-21 AS runtime
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-jdk:24-21-${TARGETARCH} AS runtime
 ENV MAVEN_HOME="/opt/maven"
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 COPY --from=ubuntu-maven /opt/maven /opt/maven

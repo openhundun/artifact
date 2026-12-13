@@ -1,7 +1,7 @@
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS runtime
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS runtime
 ENV UV_DEFAULT_INDEX="https://mirrors.cernet.edu.cn/pypi/web/simple"
 ENV UV_HOME="/opt/uv"
 ENV UV_PYTHON_INSTALL_MIRROR="https://registry.npmmirror.com/-/binary/python-build-standalone"

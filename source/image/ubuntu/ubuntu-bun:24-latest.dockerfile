@@ -1,7 +1,7 @@
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS bun-config
+FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS bun-config
 RUN tee /root/.bunfig.toml > /dev/null <<EOF
 [install]
 linker   = "hoisted"
@@ -9,7 +9,7 @@ lockfile = { save = false }
 registry = { url = "https://registry.npmmirror.com" }
 EOF
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS runtime
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS runtime
 COPY --from=docker.io/oven/bun:latest /usr/local/bin/bun /usr/local/bin/bun
 COPY --from=bun-config /root/.bunfig.toml /root/.bunfig.toml
 RUN ln -sfn /usr/local/bin/bun /usr/local/bin/bunx
