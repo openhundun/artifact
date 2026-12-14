@@ -14,8 +14,8 @@ cernet    = { registry = "sparse+https://mirrors.cernet.edu.cn/crates.io-index/"
 EOF
 
 FROM --platform=${BUILDPLATFORM} ghcr.io/rust-cross/cargo-zigbuild:latest AS czb
-ENV RUSTUP_DIST_SERVER="https://mirrors.sjtug.sjtu.edu.cn/rust-static"
-ENV RUSTUP_UPDATE_ROOT="https://mirrors.sjtug.sjtu.edu.cn/rust-static/rustup"
+ENV RUSTUP_DIST_SERVER="https://mirrors.cernet.edu.cn/rustup"
+ENV RUSTUP_UPDATE_ROOT="https://mirrors.cernet.edu.cn/rustup/rustup"
 COPY --from=rust-config /usr/local/cargo/config.toml /usr/local/cargo/config.toml
 RUN rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
 RUN cargo install --force cargo-zigbuild
@@ -31,9 +31,9 @@ RUN \
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/alpine-llvm-zig:3-22-latest AS runtime
 ARG TARGETARCH
 ENV CARGO_HOME="/usr/local/cargo"
-ENV RUSTUP_DIST_SERVER="https://mirrors.sjtug.sjtu.edu.cn/rust-static"
+ENV RUSTUP_DIST_SERVER="https://mirrors.cernet.edu.cn/rustup"
 ENV RUSTUP_HOME="/usr/local/rustup"
-ENV RUSTUP_UPDATE_ROOT="https://mirrors.sjtug.sjtu.edu.cn/rust-static/rustup"
+ENV RUSTUP_UPDATE_ROOT="https://mirrors.cernet.edu.cn/rustup/rustup"
 ENV PATH="/usr/local/cargo/bin:${PATH}"
 COPY --from=docker.io/rust:alpine /usr/local/cargo/bin /usr/local/cargo/bin
 COPY --from=docker.io/rust:alpine /usr/local/rustup /usr/local/rustup
