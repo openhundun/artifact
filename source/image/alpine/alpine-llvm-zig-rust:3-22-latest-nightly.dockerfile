@@ -35,7 +35,8 @@ ENV RUSTUP_DIST_SERVER="https://mirrors.cernet.edu.cn/rustup"
 ENV RUSTUP_HOME="/usr/local/rustup"
 ENV RUSTUP_UPDATE_ROOT="https://mirrors.cernet.edu.cn/rustup/rustup"
 ENV PATH="/usr/local/cargo/bin:${PATH}"
-COPY --from=docker.m.daocloud.io/rustlang/rust:nightly-alpine /usr/local/cargo/bin /usr/local/cargo/bin
+COPY --from=docker.io/rustlang/rust:nightly-alpine /usr/local/cargo/bin /usr/local/cargo/bin
+COPY --from=docker.io/rustlang/rust:nightly-alpine /usr/local/rustup /usr/local/rustup
 COPY --from=rust-config /usr/local/cargo/config.toml /usr/local/cargo/config.toml
 COPY --from=czb "/out/${TARGETARCH}/cargo-zigbuild" /usr/local/cargo/bin/cargo-zigbuild
-RUN rustup toolchain install nightly --target x86_64-unknown-linux-musl --target aarch64-unknown-linux-musl && rustup default nightly
+RUN rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
