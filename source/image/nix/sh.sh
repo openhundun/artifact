@@ -13,10 +13,9 @@ readonly NIX_SYSTEM_ARCH_MAPPING_LIST=(
     "x86_64-linux:amd64"
     "aarch64-linux:arm64"
 )
-readonly IMAGE_ARCH="${IMAGE_ARCH:-}"
 
 function help() {
-    echo "USAGE: ${0} <job__nix> [step__build | step__manifest]"
+    echo "USAGE: ${0} <job__nix> [step__build]"
 }
 
 function job__nix() {
@@ -27,17 +26,8 @@ function job__nix() {
         mapfile -t image_list <<< "${image_raw}"
         for image in "${image_list[@]}"; do
             echo "=== ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${image} ==="
-            local mapping_list=("${NIX_SYSTEM_ARCH_MAPPING_LIST[@]}")
-            if [[ -n "${IMAGE_ARCH}" ]]; then
-                mapping_list=()
-                for mapping in "${NIX_SYSTEM_ARCH_MAPPING_LIST[@]}"; do
-                    if [[ "${mapping#*:}" == "${IMAGE_ARCH}" ]]; then
-                        mapping_list+=("${mapping}")
-                    fi
-                done
-            fi
             local ref_list=()
-            for mapping in "${mapping_list[@]}"; do
+            for mapping in "${NIX_SYSTEM_ARCH_MAPPING_LIST[@]}"; do
                 local system="${mapping%%:*}"
                 local arch="${mapping#*:}"
                 local archive="$(nix build --no-link --print-out-paths "path:${SCRIPT_DIR}#packages.${system}.\"${image}\"")"
@@ -45,20 +35,7 @@ function job__nix() {
                 skopeo copy --dest-tls-verify=false --format oci --quiet "docker-archive:${archive}" "docker://${ref}"
                 ref_list+=("${ref}")
             done
-            if [[ -z "${IMAGE_ARCH}" ]]; then
-                docker buildx imagetools create --annotation "index:org.opencontainers.image.source=${GIT_REPOSITORY_URL}" --tag "${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${image}" "${ref_list[@]}"
-            fi
-        done
-    }
-
-    function step__manifest() {
-        export PATH="${NIX_BIN}:${PATH}"
-        local image_raw="$(nix eval --apply 'x: builtins.concatStringsSep "\n" (builtins.attrNames x)' --raw "path:${SCRIPT_DIR}#packages.x86_64-linux")"
-        local image_list=()
-        mapfile -t image_list <<< "${image_raw}"
-        for image in "${image_list[@]}"; do
-            echo "=== ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${image} ==="
-            docker buildx imagetools create --annotation "index:org.opencontainers.image.source=${GIT_REPOSITORY_URL}" --tag "${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${image}" "${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${image}-amd64" "${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${image}-arm64"
+            docker buildx imagetools create --annotation "index:org.opencontainers.image.source=${GIT_REPOSITORY_URL}" --tag "${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${image}" "${ref_list[@]}"
         done
     }
 
@@ -68,7 +45,6 @@ function job__nix() {
 
     case "${ARG_STEP}" in
     step__build) step__build ;;
-    step__manifest) step__manifest ;;
     *) all ;;
     esac
 }

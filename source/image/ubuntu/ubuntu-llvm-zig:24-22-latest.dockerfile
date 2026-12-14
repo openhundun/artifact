@@ -1,7 +1,7 @@
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS cache
+FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS cache
 ARG TARGETARCH
 ARG ZIG_URL_AMD64="https://ziglang.org/download/0.17.1/zig-x86_64-linux-0.17.1.tar.xz"
 ARG ZIG_URL_ARM64="https://ziglang.org/download/0.17.1/zig-aarch64-linux-0.17.1.tar.xz"
@@ -12,6 +12,6 @@ RUN \
     tar -C /opt/zig --strip-components 1 --no-same-owner -xJf /tmp/zig.tar.xz && \
     rm -rf /tmp/zig.tar.xz
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-llvm:24-22-${TARGETARCH} AS runtime
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-llvm:24-22 AS runtime
 ENV PATH="/opt/zig:${PATH}"
 COPY --from=cache /opt/zig /opt/zig
