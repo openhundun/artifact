@@ -3,7 +3,7 @@ defaults:
     shell: bash --noprofile --norc -euo pipefail {0}
 jobs:
   alpine:
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-22.04
     steps:
       - uses: actions/checkout@v7
       - uses: docker/setup-qemu-action@v3
