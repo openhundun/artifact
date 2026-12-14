@@ -1,7 +1,7 @@
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/alpine:3
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/alpine:3-${TARGETARCH}
 ENV SCCACHE_DIR="/data/sccache"
 ENV PATH="/usr/lib/llvm21/bin:${PATH}"
 RUN apk add --no-cache ccache clang21 cmake gcc lld21 llvm21 make mold ninja-build pkgconf sccache

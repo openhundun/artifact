@@ -1,7 +1,7 @@
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24 AS rust-config
+FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS rust-config
 RUN mkdir -p /usr/local/cargo
 RUN tee /usr/local/cargo/config.toml > /dev/null <<EOF
 [net]
@@ -28,7 +28,7 @@ RUN \
     cp target/x86_64-unknown-linux-musl/release/cargo-zigbuild /out/amd64/cargo-zigbuild && \
     cp target/aarch64-unknown-linux-musl/release/cargo-zigbuild /out/arm64/cargo-zigbuild
 
-FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-llvm-zig:24-22-latest AS runtime
+FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-llvm-zig:24-22-latest-${TARGETARCH} AS runtime
 ARG TARGETARCH
 ENV CARGO_HOME="/usr/local/cargo"
 ENV RUSTUP_DIST_SERVER="https://static.rust-lang.org"
