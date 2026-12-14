@@ -21,7 +21,7 @@ jobs:
       - run: bash source/image/nix/sh.sh job__nix step__build
     timeout-minutes: 240
 name: image/nix
-"on":
+on:
   workflow_dispatch:
 permissions:
   contents: read

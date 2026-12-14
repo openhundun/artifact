@@ -16,7 +16,7 @@ jobs:
       - run: bash source/image/alpine/sh.sh job__alpine step__build
     timeout-minutes: 120
 name: image/alpine
-"on":
+on:
   workflow_dispatch:
 permissions:
   contents: read

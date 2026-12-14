@@ -16,7 +16,7 @@ jobs:
       - run: bash source/image/ubuntu/sh.sh job__ubuntu step__build
     timeout-minutes: 240
 name: image/ubuntu
-"on":
+on:
   workflow_dispatch:
 permissions:
   contents: read

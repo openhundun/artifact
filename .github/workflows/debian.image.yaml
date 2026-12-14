@@ -16,7 +16,7 @@ jobs:
       - run: bash source/image/debian/sh.sh job__debian step__build
     timeout-minutes: 120
 name: image/debian
-"on":
+on:
   workflow_dispatch:
 permissions:
   contents: read
