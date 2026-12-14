@@ -31,9 +31,9 @@ RUN \
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/alpine-llvm-zig:3-22-latest AS runtime
 ARG TARGETARCH
 ENV CARGO_HOME="/usr/local/cargo"
-ENV RUSTUP_DIST_SERVER="https://mirrors.cernet.edu.cn/rustup"
+ENV RUSTUP_DIST_SERVER="https://static.rust-lang.org"
 ENV RUSTUP_HOME="/usr/local/rustup"
-ENV RUSTUP_UPDATE_ROOT="https://mirrors.cernet.edu.cn/rustup/rustup"
+ENV RUSTUP_UPDATE_ROOT="https://static.rust-lang.org/rustup"
 ENV PATH="/usr/local/cargo/bin:${PATH}"
 COPY --from=docker.io/rustlang/rust:nightly-alpine /usr/local/cargo/bin /usr/local/cargo/bin
 COPY --from=docker.io/rustlang/rust:nightly-alpine /usr/local/rustup /usr/local/rustup
