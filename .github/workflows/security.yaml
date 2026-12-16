@@ -10,9 +10,7 @@ jobs:
     runs-on: [self-hosted]
     steps:
       - uses: actions/checkout@v7
-      - uses: aquasecurity/setup-trivy@v0.3.1
-        with:
-          version: v0.75.0
+      - uses: aquasecurity/setup-trivy@main
       - env:
           GH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: bash script/security.sh scan_chart
@@ -22,9 +20,7 @@ jobs:
     runs-on: [self-hosted]
     steps:
       - uses: actions/checkout@v7
-      - uses: aquasecurity/setup-trivy@v0.3.1
-        with:
-          version: v0.75.0
+      - uses: aquasecurity/setup-trivy@main
       - env:
           GH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
