@@ -7,20 +7,22 @@ defaults:
 jobs:
   scan_chart:
     if: ${{ github.event_name == 'schedule' || inputs.scan_chart }}
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: aquasecurity/setup-trivy@main
+      - run: curl -fsSL https://github.com/duckdb/duckdb/releases/latest/download/duckdb-cli-linux-amd64.tar.gz | sudo tar -xz -C /usr/local/bin
       - env:
           GH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
         run: bash script/security.sh scan_chart
     timeout-minutes: 30
   scan_image:
     if: ${{ github.event_name == 'schedule' || inputs.scan_image }}
-    runs-on: [self-hosted]
+    runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: aquasecurity/setup-trivy@main
+      - run: curl -fsSL https://github.com/duckdb/duckdb/releases/latest/download/duckdb-cli-linux-amd64.tar.gz | sudo tar -xz -C /usr/local/bin
       - env:
           GH_TOKEN: ${{ secrets.PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           TRIVY_PASSWORD: ${{ secrets.GITHUB_TOKEN }}
