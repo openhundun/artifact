@@ -130,7 +130,7 @@ function __scan_image_target() {
     local arg_platform="${2:-}"
     echo "=== ${arg_ref} (${arg_platform}) ==="
     rm -f "${SCAN_IMAGE_REPORT_FILE}" "${SCAN_IMAGE_ERROR_FILE}"
-    local scan_status="$(trivy image "${arg_ref}" "${TRIVY_IMAGE_OPTION_LIST[@]}" --platform "${arg_platform}" 2> "${SCAN_IMAGE_ERROR_FILE}" && printf "%s" "ok" || printf "%s" "error")"
+    local scan_status="$(trivy image "${arg_ref}" "${TRIVY_IMAGE_OPTION_LIST[@]}" --platform "${arg_platform}" > /dev/null 2> "${SCAN_IMAGE_ERROR_FILE}" && printf "%s" "ok" || printf "%s" "error")"
     if [[ "${scan_status}" == "error" ]]; then
         local scan_error="$(tr "\n" " " < "${SCAN_IMAGE_ERROR_FILE}" | cut -c1-500)"
         jq -cn \
@@ -242,9 +242,9 @@ function __scan_chart_target() {
     local chart_file="${SCAN_CHART_OUTPUT_DIR}/charts/$(basename "${arg_chart}")-${arg_version}.tgz"
     echo "=== oci://${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${arg_chart}:${arg_version} ==="
     rm -f "${SCAN_CHART_REPORT_FILE}" "${SCAN_CHART_ERROR_FILE}"
-    local scan_status="$(helm pull "oci://${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${arg_chart}" --version "${arg_version}" --destination "${SCAN_CHART_OUTPUT_DIR}/charts" 2> "${SCAN_CHART_ERROR_FILE}" && printf "%s" "ok" || printf "%s" "error")"
+    local scan_status="$(helm pull "oci://${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${arg_chart}" --version "${arg_version}" --destination "${SCAN_CHART_OUTPUT_DIR}/charts" > /dev/null 2> "${SCAN_CHART_ERROR_FILE}" && printf "%s" "ok" || printf "%s" "error")"
     if [[ "${scan_status}" == "ok" ]]; then
-        scan_status="$(trivy config "${chart_file}" "${TRIVY_CONFIG_OPTION_LIST[@]}" 2> "${SCAN_CHART_ERROR_FILE}" && printf "%s" "ok" || printf "%s" "error")"
+        scan_status="$(trivy config "${chart_file}" "${TRIVY_CONFIG_OPTION_LIST[@]}" > /dev/null 2> "${SCAN_CHART_ERROR_FILE}" && printf "%s" "ok" || printf "%s" "error")"
     fi
     if [[ "${scan_status}" == "error" ]]; then
         local scan_error="$(tr "\n" " " < "${SCAN_CHART_ERROR_FILE}" | cut -c1-500)"
