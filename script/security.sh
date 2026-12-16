@@ -38,9 +38,6 @@ readonly TRIVY_CONFIG_OPTION_LIST=(
     "--timeout" "5m"
     "--severity" "MEDIUM,HIGH,CRITICAL"
 )
-readonly JQ_PACKAGE_IMAGE='.[] | select(.name | contains("/") | not) | .name'
-readonly JQ_PACKAGE_CHART='.[] | select(.name | contains("/")) | .name'
-readonly JQ_PACKAGE_TAG='.[].metadata.container.tags[]'
 readonly JQ_IMAGE_FINDING='.Results[]? | select(.Class == "os-pkgs" or .Class == "lang-pkgs") | .Vulnerabilities[]? | select(.Severity == "MEDIUM" or .Severity == "HIGH" or .Severity == "CRITICAL") | {row_type:"finding",ref:$ref,platform:$platform,severity:(.Severity // ""),cve_id:(.VulnerabilityID // ""),package:(.PkgName // ""),installed_version:(.InstalledVersion // ""),fixed_version:(.FixedVersion // ""),title:(.Title // ""),link:(.PrimaryURL // "")}'
 readonly JQ_IMAGE_COUNT='[.Results[]? | select(.Class == "os-pkgs" or .Class == "lang-pkgs") | .Vulnerabilities[]? | select(.Severity == $severity)] | length'
 readonly JQ_IMAGE_TARGET='{row_type:"target",$ref,$platform,$status,$finding_count,$critical,$high,$medium,error:""}'
@@ -55,48 +52,76 @@ function help() {
     echo "usage: ${0} <scan_image | scan_chart>"
 }
 
+function __list_registry_tag() {
+    local arg_repository="${1:-}"
+    local token="$(curl -fsS "https://${IMAGE_REGISTRY}/token?service=${IMAGE_REGISTRY}&scope=repository:${IMAGE_REPOSITORY_PREFIX}/${arg_repository}:pull" | jq -r '.token')"
+    curl -fsS -H "Authorization: Bearer ${token}" "https://${IMAGE_REGISTRY}/v2/${IMAGE_REPOSITORY_PREFIX}/${arg_repository}/tags/list" | jq -r '.tags // [] | .[]'
+}
+
+function __list_image_package() {
+    local dockerfile
+    for dockerfile in "${GIT_REPOSITORY_DIR}"/source/image/*/*.dockerfile; do
+        local dockerfile_name="$(basename "${dockerfile}" .dockerfile)"
+        printf "%s\n" "${dockerfile_name%%:*}"
+    done
+    awk '
+        /^[[:space:]]*stackList = \[/ {
+            in_stack = 1
+            next
+        }
+        /^[[:space:]]*\];/ {
+            in_stack = 0
+            next
+        }
+        in_stack {
+            name = ""
+            rest = $0
+            while (match(rest, /"[^"]+"/)) {
+                word = substr(rest, RSTART + 1, RLENGTH - 2)
+                name = name == "" ? word : name "-" word
+                rest = substr(rest, RSTART + RLENGTH)
+            }
+            if (name != "") {
+                print name
+            }
+        }
+    ' "${GIT_REPOSITORY_DIR}/source/image/nix/flake.nix"
+}
+
 function __list_image_ref() {
-    local package_list_path="/orgs/${IMAGE_REPOSITORY_PREFIX}/packages?package_type=container&per_page=100"
-    local package_file="${SCAN_IMAGE_OUTPUT_DIR}/packages.txt"
-    local package_status="$(gh api "${package_list_path}" --paginate --jq "${JQ_PACKAGE_IMAGE}" > "${package_file}" && printf "%s" "ok" || printf "%s" "error")"
-    if [[ "${package_status}" == "error" ]]; then
-        jq -cn \
-            --arg ref "package-list" \
-            --arg platform "" \
-            --arg error "package listing failed for ${IMAGE_REPOSITORY_PREFIX}" \
-            "${JQ_IMAGE_TARGET_ERROR}" >> "${SCAN_IMAGE_TARGET_FILE}"
-    else
-        local version_file="${SCAN_IMAGE_OUTPUT_DIR}/versions.txt"
-        local ref_count="0"
-        local version_error_count="0"
-        local package_list=()
-        mapfile -t package_list < "${package_file}"
-        for package in "${package_list[@]}"; do
-            local version_path="/orgs/${IMAGE_REPOSITORY_PREFIX}/packages/container/${package}/versions?per_page=100"
-            local version_status="$(gh api "${version_path}" --paginate --jq "${JQ_PACKAGE_TAG}" > "${version_file}" && printf "%s" "ok" || printf "%s" "error")"
-            if [[ "${version_status}" == "error" ]]; then
-                ((version_error_count += 1))
-                jq -cn \
-                    --arg ref "version listing failed for ${package}" \
-                    --arg platform "" \
-                    --arg error "version listing failed for ${package}" \
-                    "${JQ_IMAGE_TARGET_ERROR}" >> "${SCAN_IMAGE_TARGET_FILE}"
-            else
-                local tag_list=()
-                mapfile -t tag_list < "${version_file}"
-                for tag in "${tag_list[@]}"; do
-                    printf "%s\n" "${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${package}:${tag}" >> "${SCAN_IMAGE_REF_FILE}"
-                    ((ref_count += 1))
-                done
-            fi
-        done
-        if ((ref_count == 0 && version_error_count == 0)); then
+    local package_list=()
+    mapfile -t package_list < <(__list_image_package | sort -u)
+    local ref_count="0"
+    local package_error_count="0"
+    local package
+    for package in "${package_list[@]}"; do
+        local tag_file="${SCAN_IMAGE_OUTPUT_DIR}/tags.txt"
+        if ! __list_registry_tag "${package}" > "${tag_file}"; then
+            ((package_error_count += 1))
             jq -cn \
-                --arg ref "package-list" \
+                --arg ref "tag listing failed for ${package}" \
                 --arg platform "" \
-                --arg error "no tagged container packages listed for ${IMAGE_REPOSITORY_PREFIX}" \
+                --arg error "tag listing failed for ${package}" \
                 "${JQ_IMAGE_TARGET_ERROR}" >> "${SCAN_IMAGE_TARGET_FILE}"
+            continue
         fi
+        local tag_list=()
+        mapfile -t tag_list < "${tag_file}"
+        local tag
+        for tag in "${tag_list[@]}"; do
+            case "${tag}" in
+            *-amd64 | *-arm64) continue ;;
+            esac
+            printf "%s\n" "${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/${package}:${tag}" >> "${SCAN_IMAGE_REF_FILE}"
+            ((ref_count += 1))
+        done
+    done
+    if ((ref_count == 0 && package_error_count == 0)); then
+        jq -cn \
+            --arg ref "image-list" \
+            --arg platform "" \
+            --arg error "no tagged images discovered for ${IMAGE_REPOSITORY_PREFIX}" \
+            "${JQ_IMAGE_TARGET_ERROR}" >> "${SCAN_IMAGE_TARGET_FILE}"
     fi
 }
 
@@ -178,47 +203,36 @@ function scan_image() {
 }
 
 function __list_chart_target() {
-    local package_list_path="/orgs/${IMAGE_REPOSITORY_PREFIX}/packages?package_type=container&per_page=100"
-    local package_file="${SCAN_CHART_OUTPUT_DIR}/packages.txt"
-    local package_status="$(gh api "${package_list_path}" --paginate --jq "${JQ_PACKAGE_CHART}" > "${package_file}" && printf "%s" "ok" || printf "%s" "error")"
-    if [[ "${package_status}" == "error" ]]; then
-        jq -cn \
-            --arg chart "package-list" \
-            --arg version "" \
-            --arg error "package listing failed for ${IMAGE_REPOSITORY_PREFIX}" \
-            "${JQ_CHART_TARGET_ERROR}" >> "${SCAN_CHART_TARGET_FILE}"
-    else
-        local version_file="${SCAN_CHART_OUTPUT_DIR}/versions.txt"
-        local target_count="0"
-        local version_error_count="0"
-        local package_list=()
-        mapfile -t package_list < "${package_file}"
-        for package in "${package_list[@]}"; do
-            local version_path="/orgs/${IMAGE_REPOSITORY_PREFIX}/packages/container/${package//\//%2F}/versions?per_page=100"
-            local version_status="$(gh api "${version_path}" --paginate --jq "${JQ_PACKAGE_TAG}" > "${version_file}" && printf "%s" "ok" || printf "%s" "error")"
-            if [[ "${version_status}" == "error" ]]; then
-                ((version_error_count += 1))
-                jq -cn \
-                    --arg chart "${package}" \
-                    --arg version "" \
-                    --arg error "version listing failed for ${package}" \
-                    "${JQ_CHART_TARGET_ERROR}" >> "${SCAN_CHART_TARGET_FILE}"
-            else
-                local tag_list=()
-                mapfile -t tag_list < "${version_file}"
-                for tag in "${tag_list[@]}"; do
-                    printf "%s\n" "${package}|${tag}" >> "${SCAN_CHART_RAW_FILE}"
-                    ((target_count += 1))
-                done
-            fi
-        done
-        if ((target_count == 0 && version_error_count == 0)); then
+    local chart_yaml
+    local target_count="0"
+    local chart_error_count="0"
+    for chart_yaml in "${GIT_REPOSITORY_DIR}"/source/chart/*/Chart.yaml; do
+        local chart_name="$(awk '/^name:/ {print $2; exit}' "${chart_yaml}")"
+        local chart_package="charts/${chart_name}"
+        local tag_file="${SCAN_CHART_OUTPUT_DIR}/tags.txt"
+        if ! __list_registry_tag "${chart_package}" > "${tag_file}"; then
+            ((chart_error_count += 1))
             jq -cn \
-                --arg chart "package-list" \
+                --arg chart "${chart_package}" \
                 --arg version "" \
-                --arg error "no tagged chart packages listed for ${IMAGE_REPOSITORY_PREFIX}" \
+                --arg error "tag listing failed for ${chart_package}" \
                 "${JQ_CHART_TARGET_ERROR}" >> "${SCAN_CHART_TARGET_FILE}"
+            continue
         fi
+        local tag_list=()
+        mapfile -t tag_list < "${tag_file}"
+        local tag
+        for tag in "${tag_list[@]}"; do
+            printf "%s\n" "${chart_package}|${tag}" >> "${SCAN_CHART_RAW_FILE}"
+            ((target_count += 1))
+        done
+    done
+    if ((target_count == 0 && chart_error_count == 0)); then
+        jq -cn \
+            --arg chart "chart-list" \
+            --arg version "" \
+            --arg error "no tagged charts discovered for ${IMAGE_REPOSITORY_PREFIX}" \
+            "${JQ_CHART_TARGET_ERROR}" >> "${SCAN_CHART_TARGET_FILE}"
     fi
 }
 
