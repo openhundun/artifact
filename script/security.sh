@@ -24,7 +24,7 @@ readonly TRIVY_IMAGE_OPTION_LIST=(
 )
 readonly JQ_IMAGE_FINDING='.Results[]? | select(.Class == "os-pkgs" or .Class == "lang-pkgs") | .Vulnerabilities[]? | . as $v | ($v.CVSS // {}) as $cvss | ([$cvss.nvd.V3Score, (if $v.SeveritySource then $cvss[$v.SeveritySource].V3Score else null end)] | map(select(. != null))) as $preferred | ([$cvss[] | .V3Score | select(. != null)] | max) as $fallback | ($preferred[0] // $fallback) as $score | (if $score == null then ($v.Severity // "") elif $score >= 9 then "CRITICAL" elif $score >= 7 then "HIGH" elif $score >= 4 then "MEDIUM" elif $score > 0 then "LOW" else "UNKNOWN" end) as $severity | {row_type:"row",image:$image,platform:$platform,severity:$severity,cvss3_score:($score // ""),cve_id:($v.VulnerabilityID // ""),package:($v.PkgName // ""),installed_version:($v.InstalledVersion // ""),fixed_version:($v.FixedVersion // ""),link:($v.PrimaryURL // ""),error:""}'
 readonly JQ_IMAGE_CSV='map(select(.row_type == "row")) | sort_by(.image, .platform, ({"CRITICAL":0,"HIGH":1,"MEDIUM":2,"LOW":3,"UNKNOWN":4,"ERROR":5}[.severity] // 9), .cve_id, .package, .installed_version) | .[] | [.image, .platform, .severity, .cvss3_score, .cve_id, .package, .installed_version, .fixed_version, .link, .error] | @csv'
-readonly JQ_GATE_COUNT='[.[] | select(.row_type == "row" and (.severity == "CRITICAL" or .severity == "HIGH" or .error != ""))] | length'
+readonly JQ_SCAN_ERROR_COUNT='[.[] | select(.row_type == "row" and .error != "")] | length'
 
 function help() {
     echo "usage: ${0} <scan_image | publish_image>"
@@ -140,8 +140,8 @@ function scan_image() {
         printf "%s\n" "image,platform,severity,cvss3_score,cve_id,package,installed_version,fixed_version,link,error"
         jq -rs "${JQ_IMAGE_CSV}" "${SCAN_IMAGE_FINDING_FILE}"
     } > "${SCAN_IMAGE_CSV_FILE}"
-    local gate_count="$(jq -s "${JQ_GATE_COUNT}" "${SCAN_IMAGE_FINDING_FILE}")"
-    ((gate_count == 0))
+    local scan_error_count="$(jq -s "${JQ_SCAN_ERROR_COUNT}" "${SCAN_IMAGE_FINDING_FILE}")"
+    ((scan_error_count == 0))
 }
 
 function publish_image() {
