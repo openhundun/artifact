@@ -5,23 +5,17 @@ defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
 jobs:
-  scan_chart:
-    if: ${{ github.event_name == 'schedule' || inputs.scan_chart }}
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: aquasecurity/setup-trivy@main
-      - run: curl -fsSL https://github.com/duckdb/duckdb/releases/latest/download/duckdb-cli-linux-amd64.tar.gz | sudo tar -xz -C /usr/local/bin
-      - run: bash script/security.sh scan_chart
-    timeout-minutes: 30
   scan_image:
     if: ${{ github.event_name == 'schedule' || inputs.scan_image }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
       - uses: aquasecurity/setup-trivy@main
-      - run: curl -fsSL https://github.com/duckdb/duckdb/releases/latest/download/duckdb-cli-linux-amd64.tar.gz | sudo tar -xz -C /usr/local/bin
       - run: bash script/security.sh scan_image
+      - env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        if: ${{ always() && hashFiles('out/scan_image/image-security.csv') != '' }}
+        run: bash script/security.sh publish_image
     timeout-minutes: 90
 name: security
 on:
@@ -29,7 +23,6 @@ on:
     - cron: "0 20 * * *"
   workflow_dispatch:
     inputs:
-      scan_chart: { default: false, type: boolean }
       scan_image: { default: false, type: boolean }
 permissions:
-  contents: read
+  contents: write
