@@ -13,6 +13,8 @@ registry = { url = "https://registry.npmmirror.com" }
 EOF
 
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS runtime
-COPY --from=mirror-bun /usr/local/bin/bun /usr/local/bin/bun
+ENV BUN_HOME="/opt/bun"
+ENV PATH="${BUN_HOME}/bin:${PATH}"
+COPY --from=mirror-bun /usr/local/bin/bun /opt/bun/bin/bun
 COPY --from=bun-config /root/.bunfig.toml /root/.bunfig.toml
-RUN ln -sfn /usr/local/bin/bun /usr/local/bin/bunx
+RUN ln -sfn /opt/bun/bin/bun /opt/bun/bin/bunx

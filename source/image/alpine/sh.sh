@@ -41,6 +41,7 @@ function job__alpine() {
                         --label "org.opencontainers.image.source=${GIT_REPOSITORY_URL}" \
                         --platform "linux/${arch}" \
                         --provenance false \
+                        --pull \
                         --push \
                         --sbom false \
                         --tag "${manifest_name}-${arch}" \
