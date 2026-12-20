@@ -1,5 +1,8 @@
+ARG MIRROR_PREFIX__DOCKER_IO__LIBRARY="docker.io/library"
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
+
+FROM ${MIRROR_PREFIX__DOCKER_IO__LIBRARY}/maven:3-eclipse-temurin-8 AS mirror-maven
 
 FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS maven-config
 RUN mkdir -p /opt/maven/conf
@@ -26,7 +29,7 @@ EOF
 FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS ubuntu-maven
 ENV MAVEN_HOME="/opt/maven"
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
-COPY --from=docker.io/library/maven:3-eclipse-temurin-8 /usr/share/maven /opt/maven
+COPY --from=mirror-maven /usr/share/maven /opt/maven
 COPY --from=maven-config /opt/maven/conf/settings.xml /opt/maven/conf/settings.xml
 
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-jdk:24-21-${TARGETARCH} AS runtime

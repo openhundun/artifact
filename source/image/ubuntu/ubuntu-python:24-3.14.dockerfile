@@ -130,6 +130,5 @@ ENV PIP_DISABLE_PIP_VERSION_CHECK="1"
 ENV PIP_INDEX_URL="https://mirrors.cernet.edu.cn/pypi/web/simple"
 ENV PYTHONDONTWRITEBYTECODE="1"
 ENV PYTHONFAULTHANDLER="1"
-ENV SSL_CERT_FILE="/etc/ssl/certs/ca-certificates.crt"
 ENV PATH="/opt/python/bin:${PATH}"
 COPY --from=builder /tmp/python-src /opt/python

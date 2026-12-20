@@ -138,6 +138,7 @@
                 {name = "jdk"; version = "17"; pkg = pkgs.jdk17_headless; env = jdkEnv; script = "mkdir -p opt\nln -s ${pkgs.jdk17_headless.home} opt/jdk\n";}
                 {name = "jdk"; version = "21"; pkg = pkgs.jdk21_headless; env = jdkEnv; script = "mkdir -p opt\nln -s ${pkgs.jdk21_headless.home} opt/jdk\n";}
                 {name = "jdk"; version = "25"; pkg = pkgs.jdk25_headless; env = jdkEnv; script = "mkdir -p opt\nln -s ${pkgs.jdk25_headless.home} opt/jdk\n";}
+                {name = "maven"; version = "3"; pkgList = [];}
                 {name = "go"; version = "1.27"; pkg = pkgs.go_1_27; env = goEnv;}
                 {name = "uv"; version = "latest"; pkg = pkgs.uv; env = uvEnv;}
                 {name = "bun"; version = "latest"; pkg = pkgs.bun; env = bunEnv; script = "mkdir -p root\ninstall -m 644 ${bunfig} root/.bunfig.toml\n";}
@@ -151,6 +152,7 @@
                 ["nix" "uv"]
                 ["nix" "bun"]
                 ["nix" "jdk"]
+                ["nix" "jdk" "maven"]
             ];
 
             normalize = spec: spec // {env = spec.env or {}; pkgList = spec.pkgList or [spec.pkg]; script = spec.script or "";};
@@ -183,12 +185,14 @@
 
             mkFamily = stack:
                 lib.map (
-                    combo:
+                    combo: let
+                        maven = pkgs.maven.override {jdk_headless = combo.jdk.pkg;};
+                    in
                         mkImage {
                             name = lib.concatStringsSep "-" stack;
                             tag = lib.concatStringsSep "-" (lib.map (name: combo.${name}.version) stack);
-                            pkgList = lib.concatMap (name: combo.${name}.pkgList) stack;
-                            env = lib.foldl' (acc: name: acc // combo.${name}.env) {} stack;
+                            pkgList = lib.concatMap (name: combo.${name}.pkgList) stack ++ lib.optionals (combo ? maven) [maven];
+                            env = lib.foldl' (acc: name: acc // combo.${name}.env) {} stack // lib.optionalAttrs (combo ? maven) {MAVEN_HOME = "${maven}/maven";};
                             script = lib.concatMapStrings (name: combo.${name}.script) stack;
                         }
                 ) (lib.cartesianProduct (lib.genAttrs stack specByName));
