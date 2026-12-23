@@ -14,9 +14,10 @@ readonly NIX_SYSTEM_ARCH_MAPPING_LIST=(
     "aarch64-linux:arm64"
 )
 readonly IMAGE_ARCH="${IMAGE_ARCH:-}"
+readonly PACKAGE_API_URL="https://api.github.com/orgs/openhundun/packages/container"
 
 function help() {
-    echo "USAGE: ${0} <job__nix> [step__build | step__manifest]"
+    echo "USAGE: ${0} <job__nix> [step__build | step__manifest | step__prune]"
 }
 
 function job__nix() {
@@ -62,6 +63,38 @@ function job__nix() {
         done
     }
 
+    function __prune_package() {
+        local arg_package="${1:-}"
+        local version_raw=""
+        version_raw="$(gh api "${PACKAGE_API_URL}/${arg_package}/versions" --jq '.[] | select((.metadata.container.tags | length) == 0) | .id' --paginate)"
+        if [[ -n "${version_raw}" ]]; then
+            local version_list=()
+            mapfile -t version_list <<< "${version_raw}"
+            for version in "${version_list[@]}"; do
+                if gh api "${PACKAGE_API_URL}/${arg_package}/versions/${version}" --method DELETE --silent; then
+                    echo "prune ${arg_package}: deleted ${version}"
+                else
+                    echo "prune ${arg_package}: kept ${version} (delete refused)" >&2
+                fi
+            done
+        fi
+    }
+
+    function step__prune() {
+        export PATH="${NIX_BIN}:${PATH}"
+        local image_raw="$(nix eval --apply 'x: builtins.concatStringsSep "\n" (builtins.attrNames x)' --raw "path:${SCRIPT_DIR}#packages.x86_64-linux")"
+        local image_list=()
+        mapfile -t image_list <<< "${image_raw}"
+        local package_prev=""
+        for image in "${image_list[@]}"; do
+            local package="${image%%:*}"
+            if [[ "${package}" != "${package_prev}" ]]; then
+                __prune_package "${package}"
+            fi
+            package_prev="${package}"
+        done
+    }
+
     function all() {
         step__build
     }
@@ -69,6 +102,7 @@ function job__nix() {
     case "${ARG_STEP}" in
     step__build) step__build ;;
     step__manifest) step__manifest ;;
+    step__prune) step__prune ;;
     *) all ;;
     esac
 }

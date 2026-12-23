@@ -148,11 +148,12 @@
                 ["nix"]
                 ["nix" "go"]
                 ["nix" "python"]
-                ["nix" "python" "uv"]
                 ["nix" "uv"]
                 ["nix" "bun"]
                 ["nix" "jdk"]
+                ["nix" "python" "uv"]
                 ["nix" "jdk" "maven"]
+                ["nix" "python" "uv" "bun"]
             ];
 
             normalize = spec: spec // {env = spec.env or {}; pkgList = spec.pkgList or [spec.pkg]; script = spec.script or "";};

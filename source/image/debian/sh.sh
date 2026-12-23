@@ -10,12 +10,13 @@ readonly IMAGE_REGISTRY="${IMAGE_REGISTRY:-ghcr.io}"
 readonly IMAGE_REPOSITORY_PREFIX="${IMAGE_REPOSITORY_PREFIX:-openhundun}"
 readonly IMAGE_ARCH_LIST=("amd64" "arm64")
 readonly IMAGE_ARCH="${IMAGE_ARCH:-}"
+readonly PACKAGE_API_URL="https://api.github.com/orgs/openhundun/packages/container"
 readonly DEBIAN_IMAGE_LIST=(
     "debian"
 )
 
 function help() {
-    echo "USAGE: ${0} <job__debian> [step__build | step__manifest]"
+    echo "USAGE: ${0} <job__debian> [step__build | step__manifest | step__prune]"
 }
 
 function job__debian() {
@@ -63,6 +64,29 @@ function job__debian() {
         done
     }
 
+    function __prune_package() {
+        local arg_package="${1:-}"
+        local version_raw=""
+        version_raw="$(gh api "${PACKAGE_API_URL}/${arg_package}/versions" --jq '.[] | select((.metadata.container.tags | length) == 0) | .id' --paginate)"
+        if [[ -n "${version_raw}" ]]; then
+            local version_list=()
+            mapfile -t version_list <<< "${version_raw}"
+            for version in "${version_list[@]}"; do
+                if gh api "${PACKAGE_API_URL}/${arg_package}/versions/${version}" --method DELETE --silent; then
+                    echo "prune ${arg_package}: deleted ${version}"
+                else
+                    echo "prune ${arg_package}: kept ${version} (delete refused)" >&2
+                fi
+            done
+        fi
+    }
+
+    function step__prune() {
+        for image in "${DEBIAN_IMAGE_LIST[@]}"; do
+            __prune_package "${image}"
+        done
+    }
+
     function all() {
         step__build
     }
@@ -70,6 +94,7 @@ function job__debian() {
     case "${ARG_STEP}" in
     step__build) step__build ;;
     step__manifest) step__manifest ;;
+    step__prune) step__prune ;;
     *) all ;;
     esac
 }

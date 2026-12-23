@@ -1,3 +1,6 @@
+concurrency:
+  cancel-in-progress: false
+  group: image/debian
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -43,8 +46,19 @@ jobs:
           username: ${{ github.actor }}
       - run: bash source/image/debian/sh.sh job__debian step__manifest
     timeout-minutes: 15
+  prune:
+    env:
+      GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    needs: manifest
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - run: bash source/image/debian/sh.sh job__debian step__prune
+    timeout-minutes: 15
 name: image/debian
 on:
+  schedule:
+    - cron: "30 16 * * *"
   workflow_dispatch:
 permissions:
   contents: read
