@@ -10,10 +10,12 @@ RUN \
     rm -rf /var/cache/apt/archives
 
 FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS llvm-config
-RUN curl -fsSL -o /etc/apt/keyrings/llvm-snapshot.asc "https://apt.llvm.org/llvm-snapshot.gpg.key"
+ARG MIRROR_ARG__LLVM_APT_URL="http://mirrors.cernet.edu.cn/llvm-apt/noble"
+ARG MIRROR_ARG__LLVM_APT_GPG_URL="https://apt.llvm.org/llvm-snapshot.gpg.key"
+RUN curl -fsSL -o /etc/apt/keyrings/llvm-snapshot.asc "${MIRROR_ARG__LLVM_APT_GPG_URL}"
 RUN tee /etc/apt/sources.list.d/llvm.sources > /dev/null <<EOF
 Types: deb
-URIs: http://mirrors.cernet.edu.cn/llvm-apt/noble
+URIs: ${MIRROR_ARG__LLVM_APT_URL}
 Suites: llvm-toolchain-noble-22
 Components: main
 Signed-By: /etc/apt/keyrings/llvm-snapshot.asc

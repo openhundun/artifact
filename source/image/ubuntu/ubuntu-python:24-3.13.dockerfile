@@ -3,12 +3,12 @@ ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS builder
 ARG TARGETARCH
-ARG PYTHON_DOWNLOAD_URL_AMD64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.13.18+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
-ARG PYTHON_DOWNLOAD_URL_ARM64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.13.18+20261211-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
-ARG SETUPTOOLS_WHEEL_URL="https://mirrors.cernet.edu.cn/pypi/web/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl"
-ARG CERTIFI_WHEEL_URL="https://mirrors.cernet.edu.cn/pypi/web/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
+ARG MIRROR_ARG__PYTHON_DOWNLOAD_URL_AMD64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.13.18+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
+ARG MIRROR_ARG__PYTHON_DOWNLOAD_URL_ARM64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.13.18+20261211-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
+ARG MIRROR_ARG__SETUPTOOLS_WHEEL_URL="https://mirrors.cernet.edu.cn/pypi/web/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl"
+ARG MIRROR_ARG__CERTIFI_WHEEL_URL="https://mirrors.cernet.edu.cn/pypi/web/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
 RUN \
-    PYTHON_DOWNLOAD_URL="$(case "${TARGETARCH}" in amd64) echo "${PYTHON_DOWNLOAD_URL_AMD64}";; arm64) echo "${PYTHON_DOWNLOAD_URL_ARM64}";; *) exit 1;; esac)" && \
+    PYTHON_DOWNLOAD_URL="$(case "${TARGETARCH}" in amd64) echo "${MIRROR_ARG__PYTHON_DOWNLOAD_URL_AMD64}";; arm64) echo "${MIRROR_ARG__PYTHON_DOWNLOAD_URL_ARM64}";; *) exit 1;; esac)" && \
     curl "${PYTHON_DOWNLOAD_URL}" -fsSL -o /tmp/python-download.tar.gz && \
     mkdir -p /tmp/python-src && \
     tar -xzf /tmp/python-download.tar.gz -C /tmp/python-src --strip-components 1
@@ -118,16 +118,19 @@ if __name__ == "__main__":
     main()
 EOF
 RUN \
-    curl "${SETUPTOOLS_WHEEL_URL}" -fsSL -o /tmp/setuptools-84.2.1-py3-none-any.whl && \
-    curl "${CERTIFI_WHEEL_URL}" -fsSL -o /tmp/certifi-2026.11.20-py3-none-any.whl && \
+    curl "${MIRROR_ARG__SETUPTOOLS_WHEEL_URL}" -fsSL -o /tmp/setuptools-84.2.1-py3-none-any.whl && \
+    curl "${MIRROR_ARG__CERTIFI_WHEEL_URL}" -fsSL -o /tmp/certifi-2026.11.20-py3-none-any.whl && \
     /tmp/python-src/bin/pip install --no-index /tmp/setuptools-84.2.1-py3-none-any.whl && \
     /tmp/python-src/bin/python /tmp/patch-pip-vendor.py /tmp/python-src /tmp/certifi-2026.11.20-py3-none-any.whl && \
     rm -rf /tmp/patch-pip-vendor.py && \
     find /tmp/python-src -type d -name __pycache__ -prune -exec rm -rf {} +
 
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS runtime
+ARG MIRROR_ENV__PYPI_INDEX_URL="https://mirrors.cernet.edu.cn/pypi/web/simple"
+ARG MIRROR_ENV__PYPI_TRUSTED_HOST=""
 ENV PIP_DISABLE_PIP_VERSION_CHECK="1"
-ENV PIP_INDEX_URL="https://mirrors.cernet.edu.cn/pypi/web/simple"
+ENV PIP_INDEX_URL="${MIRROR_ENV__PYPI_INDEX_URL}"
+ENV PIP_TRUSTED_HOST="${MIRROR_ENV__PYPI_TRUSTED_HOST}"
 ENV PYTHONDONTWRITEBYTECODE="1"
 ENV PYTHONFAULTHANDLER="1"
 ENV PATH="/opt/python/bin:${PATH}"

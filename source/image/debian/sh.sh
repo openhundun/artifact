@@ -11,6 +11,12 @@ readonly IMAGE_REPOSITORY_PREFIX="${IMAGE_REPOSITORY_PREFIX:-openhundun}"
 readonly IMAGE_ARCH_LIST=("amd64" "arm64")
 readonly IMAGE_ARCH="${IMAGE_ARCH:-}"
 readonly PACKAGE_API_URL="https://api.github.com/orgs/openhundun/packages/container"
+readonly BUILD_ARG_NAME_LIST=(
+    "MIRROR_ARG__DEBIAN_APT_URL"
+    "MIRROR_ARG__DEBIAN_APT_SECURITY_URL"
+    "MIRROR_IMAGE_REGISTRY__DOCKER_IO"
+    "MIRROR_IMAGE_REPOSITORY_PREFIX__LIBRARY"
+)
 readonly DEBIAN_IMAGE_LIST=(
     "debian"
 )
@@ -30,11 +36,25 @@ function job__debian() {
                 if [[ -n "${IMAGE_ARCH}" ]]; then
                     arch_list=("${IMAGE_ARCH}")
                 fi
+                local build_arg_list=(
+                    "IMAGE_REGISTRY=${IMAGE_REGISTRY}"
+                    "IMAGE_REPOSITORY_PREFIX=${IMAGE_REPOSITORY_PREFIX}"
+                )
+                local arg_name
+                for arg_name in "${BUILD_ARG_NAME_LIST[@]}"; do
+                    if [[ -n "${!arg_name:-}" ]] && grep -q -- "^ARG ${arg_name}=" "${file}"; then
+                        build_arg_list+=("${arg_name}=${!arg_name}")
+                    fi
+                done
+                local build_option_list=()
+                local build_arg
+                for build_arg in "${build_arg_list[@]}"; do
+                    build_option_list+=("--build-arg" "${build_arg}")
+                done
                 local ref_list=()
                 for arch in "${arch_list[@]}"; do
                     docker buildx build \
-                        --build-arg IMAGE_REGISTRY="${IMAGE_REGISTRY}" \
-                        --build-arg IMAGE_REPOSITORY_PREFIX="${IMAGE_REPOSITORY_PREFIX}" \
+                        "${build_option_list[@]}" \
                         --file "${file}" \
                         --label "org.opencontainers.image.source=${GIT_REPOSITORY_URL}" \
                         --platform "linux/${arch}" \

@@ -1,19 +1,21 @@
-ARG MIRROR_PREFIX__DOCKER_IO__LIBRARY="docker.io/library"
+ARG MIRROR_IMAGE_REGISTRY__DOCKER_IO="docker.io"
+ARG MIRROR_IMAGE_REPOSITORY_PREFIX__LIBRARY="library"
 ARG IMAGE_REGISTRY="ghcr.io"
 ARG IMAGE_REPOSITORY_PREFIX="openhundun"
 
-FROM ${MIRROR_PREFIX__DOCKER_IO__LIBRARY}/maven:3-eclipse-temurin-8 AS mirror-maven
+FROM ${MIRROR_IMAGE_REGISTRY__DOCKER_IO}/${MIRROR_IMAGE_REPOSITORY_PREFIX__LIBRARY}/maven:3-eclipse-temurin-8 AS mirror-maven
 
 FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS maven-config
+ARG MIRROR_ARG__MAVEN_PUBLIC_URL="https://maven.aliyun.com/repository/public"
 RUN mkdir -p /opt/maven/conf
 RUN tee /opt/maven/conf/settings.xml > /dev/null <<EOF
 <?xml version="1.0" encoding="UTF-8" ?>
 <settings>
     <mirrors>
         <mirror>
-            <id>aliyun-public</id>
+            <id>mirror-public</id>
             <mirrorOf>*</mirrorOf>
-            <url>https://maven.aliyun.com/repository/public</url>
+            <url>${MIRROR_ARG__MAVEN_PUBLIC_URL}</url>
         </mirror>
         <mirror>
             <id>maven-default-http-blocker</id>
