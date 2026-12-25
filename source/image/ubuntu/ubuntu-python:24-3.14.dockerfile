@@ -5,8 +5,8 @@ FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS bui
 ARG TARGETARCH
 ARG MIRROR_ARG__PYTHON_DOWNLOAD_URL_AMD64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.14.11+20261211-x86_64-unknown-linux-gnu-install_only_stripped.tar.gz"
 ARG MIRROR_ARG__PYTHON_DOWNLOAD_URL_ARM64="https://registry.npmmirror.com/-/binary/python-build-standalone/20261211/cpython-3.14.11+20261211-aarch64-unknown-linux-gnu-install_only_stripped.tar.gz"
-ARG MIRROR_ARG__SETUPTOOLS_WHEEL_URL="https://mirrors.cernet.edu.cn/pypi/web/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl"
-ARG MIRROR_ARG__CERTIFI_WHEEL_URL="https://mirrors.cernet.edu.cn/pypi/web/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
+ARG MIRROR_ARG__SETUPTOOLS_WHEEL_URL="https://files.pythonhosted.org/packages/ef/55/6dc6d6bb953bdfc52519a0059592c52b6e3b8ad51cf8256dffceb55b0610/setuptools-84.2.1-py3-none-any.whl"
+ARG MIRROR_ARG__CERTIFI_WHEEL_URL="https://files.pythonhosted.org/packages/6d/39/5eec3296860b94ac20bb8ed807725b88f6adfab3f343df592afd975f5f86/certifi-2026.11.20-py3-none-any.whl"
 RUN \
     PYTHON_DOWNLOAD_URL="$(case "${TARGETARCH}" in amd64) echo "${MIRROR_ARG__PYTHON_DOWNLOAD_URL_AMD64}";; arm64) echo "${MIRROR_ARG__PYTHON_DOWNLOAD_URL_ARM64}";; *) exit 1;; esac)" && \
     curl "${PYTHON_DOWNLOAD_URL}" -fsSL -o /tmp/python-download.tar.gz && \
