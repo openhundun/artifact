@@ -16,9 +16,12 @@ EOF
 
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${TARGETARCH} AS runtime
 ARG MIRROR_ENV__NPM_CONFIG_REGISTRY="https://registry.npmmirror.com"
-ENV BUN_HOME="/opt/bun"
+ENV BUN_INSTALL="/opt/bun"
 ENV NPM_CONFIG_REGISTRY="${MIRROR_ENV__NPM_CONFIG_REGISTRY}"
-ENV PATH="${BUN_HOME}/bin:${PATH}"
+ENV PATH="${BUN_INSTALL}/bin:${PATH}:/opt/bun/node-fallback-bin"
 COPY --from=mirror-bun /usr/local/bin/bun /opt/bun/bin/bun
 COPY --from=bun-config /root/.bunfig.toml /root/.bunfig.toml
-RUN ln -sfn /opt/bun/bin/bun /opt/bun/bin/bunx
+RUN \
+    ln -sfn /opt/bun/bin/bun /opt/bun/bin/bunx && \
+    mkdir -p /opt/bun/node-fallback-bin && \
+    ln -sfn /opt/bun/bin/bun /opt/bun/node-fallback-bin/node
