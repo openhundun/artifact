@@ -27,7 +27,7 @@ ENV RUSTUP_DIST_SERVER="${MIRROR_ENV__RUSTUP_DIST_SERVER}"
 ENV RUSTUP_UPDATE_ROOT="${MIRROR_ENV__RUSTUP_UPDATE_ROOT}"
 COPY --from=rust-config /usr/local/cargo/config.toml /usr/local/cargo/config.toml
 RUN rustup target add x86_64-unknown-linux-musl aarch64-unknown-linux-musl
-RUN cargo install --force cargo-zigbuild
+RUN cargo install --force --locked cargo-zigbuild
 RUN \
     cd "$(ls -d /usr/local/cargo/registry/src/*/cargo-zigbuild-* | head -1)" && \
     cargo zigbuild --release --target x86_64-unknown-linux-musl && \
