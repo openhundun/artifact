@@ -22,6 +22,6 @@ ENV PATH="${BUN_INSTALL}/bin:${PATH}:/opt/bun/node-fallback-bin"
 COPY --from=mirror-bun /usr/local/bin/bun /opt/bun/bin/bun
 COPY --from=bun-config /root/.bunfig.toml /root/.bunfig.toml
 RUN \
-    ln -sfn /opt/bun/bin/bun /opt/bun/bin/bunx && \
     mkdir -p /opt/bun/node-fallback-bin && \
+    ln -sfn /opt/bun/bin/bun /opt/bun/bin/bunx && \
     ln -sfn /opt/bun/bin/bun /opt/bun/node-fallback-bin/node
