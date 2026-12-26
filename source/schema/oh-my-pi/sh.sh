@@ -23,6 +23,7 @@ function job__oh-my-pi() {
         mkdir -p "${tmp_dir}"
         echo '{"name":"oh-my-pi-schema","private":true}' > "${tmp_dir}/package.json"
         tee "${tmp_dir}/gen-schema.ts" > /dev/null << "EOF"
+import fs from "node:fs";
 import { $schema, type JSONSchema } from "json-schema-typed/2020-12";
 import "@oh-my-pi/pi-coding-agent/config/all-settings";
 import { all, type SettingDefinition } from "@oh-my-pi/pi-coding-agent/config/registry";
