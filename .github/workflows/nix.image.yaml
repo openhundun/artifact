@@ -1,6 +1,7 @@
 concurrency:
   cancel-in-progress: false
-  group: image/nix
+  group: week
+  queue: max
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -66,7 +67,7 @@ jobs:
 name: image/nix
 on:
   schedule:
-    - cron: "20 16 * * *"
+    - cron: "0 0 * * 1"
   workflow_dispatch:
 permissions:
   contents: read

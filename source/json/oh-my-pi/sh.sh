@@ -11,13 +11,13 @@ readonly PRODUCT_DIR="${SCRIPT_DIR}"
 readonly PACKAGE_NAME="@oh-my-pi/pi-catalog"
 
 function help() {
-    echo "USAGE: ${0} <job__omp> [step__generate | step__commit | step__push]"
+    echo "USAGE: ${0} <job__oh-my-pi> [step__generate | step__commit | step__push]"
 }
 
-function job__omp() {
+function job__oh-my-pi() {
     function step__generate() {
         local version="${OMP_CATALOG_VERSION:-$(curl -fsSL "https://registry.npmjs.org/@oh-my-pi/pi-catalog" | jq -r '."dist-tags".latest')}"
-        local tmp_dir="${GIT_REPOSITORY_DIR}/out/omp"
+        local tmp_dir="${GIT_REPOSITORY_DIR}/out/oh-my-pi"
         rm -rf "${tmp_dir}"
         mkdir -p "${tmp_dir}"
         echo '{"name":"omp-models-catalog","private":true}' > "${tmp_dir}/package.json"
@@ -63,6 +63,6 @@ EOF
 }
 
 case "${ARG_JOB}" in
-job__omp) job__omp ;;
+job__oh-my-pi) job__oh-my-pi ;;
 *) help ;;
 esac

@@ -1,11 +1,12 @@
 concurrency:
   cancel-in-progress: false
-  group: security
+  group: day
+  queue: max
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
 jobs:
-  scan_image:
+  scan-image:
     if: ${{ github.event_name == 'schedule' || inputs.scan_image }}
     runs-on: ubuntu-latest
     steps:
@@ -20,7 +21,7 @@ jobs:
 name: security
 on:
   schedule:
-    - cron: "0 20 * * *"
+    - cron: "0 0 * * *"
   workflow_dispatch:
     inputs:
       scan_image: { default: false, type: boolean }

@@ -1,6 +1,7 @@
 concurrency:
   cancel-in-progress: false
-  group: image/ubuntu
+  group: week
+  queue: max
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -58,7 +59,7 @@ jobs:
 name: image/ubuntu
 on:
   schedule:
-    - cron: "0 16 * * *"
+    - cron: "0 0 * * 1"
   workflow_dispatch:
 permissions:
   contents: read

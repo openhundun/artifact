@@ -1,6 +1,7 @@
 concurrency:
   cancel-in-progress: false
-  group: image/debian
+  group: week
+  queue: max
 defaults:
   run:
     shell: bash --noprofile --norc -euo pipefail {0}
@@ -58,7 +59,7 @@ jobs:
 name: image/debian
 on:
   schedule:
-    - cron: "30 16 * * *"
+    - cron: "0 0 * * 1"
   workflow_dispatch:
 permissions:
   contents: read
