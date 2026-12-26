@@ -152,6 +152,7 @@
                 ["nix" "bun"]
                 ["nix" "jdk"]
                 ["nix" "python" "uv"]
+                ["nix" "uv" "bun"]
                 ["nix" "jdk" "maven"]
                 ["nix" "python" "uv" "bun"]
             ];
