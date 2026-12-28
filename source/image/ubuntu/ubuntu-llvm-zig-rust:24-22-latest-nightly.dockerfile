@@ -50,4 +50,4 @@ COPY --from=mirror-rust /usr/local/cargo/bin /usr/local/cargo/bin
 COPY --from=mirror-rust /usr/local/rustup /usr/local/rustup
 COPY --from=rust-config /usr/local/cargo/config.toml /usr/local/cargo/config.toml
 COPY --from=czb "/out/${TARGETARCH}/cargo-zigbuild" /usr/local/cargo/bin/cargo-zigbuild
-RUN rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu
+RUN rustup target add x86_64-unknown-linux-gnu aarch64-unknown-linux-gnu x86_64-unknown-linux-musl aarch64-unknown-linux-musl

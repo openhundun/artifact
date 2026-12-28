@@ -204,6 +204,7 @@ flowchart TB
 
 | name                                                                                                                               | desc |
 | ---------------------------------------------------------------------------------------------------------------------------------- | ---- |
+| [`rndis-host_1.0.0-1_all.deb`](https://github.com/openhundun/artifact/releases/download/latest/rndis-host_1.0.0-1_all.deb)         |      |
 | [`rtl8852bu_1.19.21-86-1_all.deb`](https://github.com/openhundun/artifact/releases/download/latest/rtl8852bu_1.19.21-86-1_all.deb) |      |
 
 ## schema
