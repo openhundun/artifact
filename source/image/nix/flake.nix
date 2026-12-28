@@ -63,6 +63,8 @@
             baseScript = ''
                 mkdir -m 1777 -p tmp
                 mkdir -p etc/nix etc/ssl/certs root usr/share
+                printf "%s\n" "root:x:0:0:root:/root:/bin/bash" > etc/passwd
+                printf "%s\n" "root:x:0:" > etc/group
                 ln -s ${nixConf} etc/nix/nix.conf
                 ln -s ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt etc/ssl/certs/ca-bundle.crt
                 ln -s ${pkgs.cacert}/etc/ssl/certs/ca-bundle.crt etc/ssl/certs/ca-certificates.crt
