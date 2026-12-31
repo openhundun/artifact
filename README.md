@@ -185,11 +185,11 @@ flowchart TB
 | `ghcr.io/openhundun/ubuntu-jdk-maven:24-17-3`                   |      |
 | `ghcr.io/openhundun/ubuntu-jdk-maven:24-21-3`                   |      |
 | `ghcr.io/openhundun/ubuntu-jdk-maven:24-25-3`                   |      |
-| `ghcr.io/openhundun/ubuntu-llvm-zig-rust:24-22-latest-stable`   |      |
-| `ghcr.io/openhundun/ubuntu-llvm-zig-rust:24-22-latest-nightly`  |      |
 | `ghcr.io/openhundun/ubuntu-python-uv:24-3.13-latest`            |      |
 | `ghcr.io/openhundun/ubuntu-python-uv:24-3.14-latest`            |      |
 | `ghcr.io/openhundun/ubuntu-uv-bun:24-latest-latest`             |      |
+| `ghcr.io/openhundun/ubuntu-llvm-zig-rust:24-22-latest-stable`   |      |
+| `ghcr.io/openhundun/ubuntu-llvm-zig-rust:24-22-latest-nightly`  |      |
 | `ghcr.io/openhundun/ubuntu-python-uv-bun:24-3.13-latest-latest` |      |
 | `ghcr.io/openhundun/ubuntu-python-uv-bun:24-3.14-latest-latest` |      |
 

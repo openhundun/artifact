@@ -49,9 +49,9 @@ readonly UBUNTU_IMAGE_LIST=(
     "ubuntu-jdk"
     "ubuntu-llvm-zig"
     "ubuntu-jdk-maven"
-    "ubuntu-llvm-zig-rust"
     "ubuntu-python-uv"
     "ubuntu-uv-bun"
+    "ubuntu-llvm-zig-rust"
     "ubuntu-python-uv-bun"
 )
 
