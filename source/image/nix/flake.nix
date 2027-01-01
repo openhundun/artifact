@@ -76,6 +76,7 @@
             pythonEnv = {
                 PIP_DISABLE_PIP_VERSION_CHECK = "1";
                 PIP_INDEX_URL = "https://mirrors.cernet.edu.cn/pypi/web/simple";
+                PIP_TRUSTED_HOST = "";
                 PYTHONFAULTHANDLER = "1";
                 PYTHONDONTWRITEBYTECODE = "1";
             };
@@ -83,17 +84,20 @@
             jdkEnv = {
                 JAVA_HOME = "/opt/jdk";
                 JDK_JAVA_OPTIONS = "--add-opens=java.base/java.lang=ALL-UNNAMED --add-opens=java.base/java.lang.invoke=ALL-UNNAMED --add-opens=java.base/java.lang.reflect=ALL-UNNAMED --add-opens=java.base/java.io=ALL-UNNAMED --add-opens=java.base/java.net=ALL-UNNAMED --add-opens=java.base/java.nio=ALL-UNNAMED --add-opens=java.base/java.util=ALL-UNNAMED --add-opens=java.base/java.util.concurrent=ALL-UNNAMED --add-opens=java.base/java.util.concurrent.atomic=ALL-UNNAMED --add-opens=java.base/jdk.internal.ref=ALL-UNNAMED --add-opens=java.base/sun.nio.ch=ALL-UNNAMED --add-opens=java.base/sun.nio.cs=ALL-UNNAMED --add-opens=java.base/sun.security.action=ALL-UNNAMED --add-opens=java.base/sun.util.calendar=ALL-UNNAMED --add-opens=java.security.jgss/sun.security.krb5=ALL-UNNAMED";
+                PATH = "/opt/jdk/bin:/bin";
             };
 
             goEnv = {
                 CGO_ENABLED = "0";
                 GO111MODULE = "on";
                 GOPROXY = "https://goproxy.cn,direct";
+                GOROOT = "${pkgs.go_1_27}/share/go";
                 GOTOOLCHAIN = "local";
             };
 
             uvEnv = {
                 UV_DEFAULT_INDEX = "https://mirrors.cernet.edu.cn/pypi/web/simple";
+                UV_INSECURE_HOST = "";
                 UV_PYTHON_INSTALL_MIRROR = "https://registry.npmmirror.com/-/binary/python-build-standalone";
             };
 
@@ -104,7 +108,31 @@
                 registry = { url = "https://registry.npmmirror.com" }
             '';
 
-            bunEnv = {};
+            bunEnv = {
+                BUN_INSTALL = "/opt/bun";
+                NPM_CONFIG_REGISTRY = "https://registry.npmmirror.com";
+                PATH = "/opt/bun/bin:/opt/bun/node-fallback-bin:/bin";
+            };
+
+            mavenSettings = pkgs.writeText "settings.xml" ''
+                <?xml version="1.0" encoding="UTF-8" ?>
+                <settings>
+                    <mirrors>
+                        <mirror>
+                            <id>mirror-public</id>
+                            <mirrorOf>*</mirrorOf>
+                            <url>https://maven.aliyun.com/repository/public</url>
+                        </mirror>
+                        <mirror>
+                            <id>maven-default-http-blocker</id>
+                            <mirrorOf>external:http:*</mirrorOf>
+                            <name>Pseudo repository to mirror external repositories initially using HTTP.</name>
+                            <url>http://0.0.0.0/</url>
+                            <blocked>false</blocked>
+                        </mirror>
+                    </mirrors>
+                </settings>
+            '';
 
             specList = [
                 {name = "bashInteractive"; version = "latest"; pkg = pkgs.bashInteractive; base = true;}
@@ -140,10 +168,10 @@
                 {name = "jdk"; version = "17"; pkg = pkgs.jdk17_headless; env = jdkEnv; script = "mkdir -p opt\nln -s ${pkgs.jdk17_headless.home} opt/jdk\n";}
                 {name = "jdk"; version = "21"; pkg = pkgs.jdk21_headless; env = jdkEnv; script = "mkdir -p opt\nln -s ${pkgs.jdk21_headless.home} opt/jdk\n";}
                 {name = "jdk"; version = "25"; pkg = pkgs.jdk25_headless; env = jdkEnv; script = "mkdir -p opt\nln -s ${pkgs.jdk25_headless.home} opt/jdk\n";}
-                {name = "maven"; version = "3"; pkgList = [];}
+                {name = "maven"; version = "3"; pkgList = []; script = "mkdir -p root/.m2\ninstall -m 644 ${mavenSettings} root/.m2/settings.xml\n";}
                 {name = "go"; version = "1.27"; pkg = pkgs.go_1_27; env = goEnv;}
                 {name = "uv"; version = "latest"; pkg = pkgs.uv; env = uvEnv;}
-                {name = "bun"; version = "latest"; pkg = pkgs.bun; env = bunEnv; script = "mkdir -p root\ninstall -m 644 ${bunfig} root/.bunfig.toml\n";}
+                {name = "bun"; version = "latest"; pkg = pkgs.bun; env = bunEnv; script = "mkdir -p opt/bun/bin opt/bun/node-fallback-bin root\nln -s ${pkgs.bun}/bin/bun opt/bun/bin/bun\nln -s ${pkgs.bun}/bin/bun opt/bun/bin/bunx\nln -s ${pkgs.bun}/bin/bun opt/bun/node-fallback-bin/node\ninstall -m 644 ${bunfig} root/.bunfig.toml\n";}
             ];
 
             stackList = [

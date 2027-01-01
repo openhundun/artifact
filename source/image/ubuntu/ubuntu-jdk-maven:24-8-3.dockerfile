@@ -7,8 +7,8 @@ FROM ${MIRROR_IMAGE_REGISTRY__DOCKER_IO}/${MIRROR_IMAGE_REPOSITORY_PREFIX__LIBRA
 
 FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu:24-${BUILDARCH} AS maven-config
 ARG MIRROR_ARG__MAVEN_PUBLIC_URL="https://maven.aliyun.com/repository/public"
-RUN mkdir -p /opt/maven/conf
-RUN tee /opt/maven/conf/settings.xml > /dev/null <<EOF
+RUN mkdir -p /root/.m2
+RUN tee /root/.m2/settings.xml > /dev/null <<EOF
 <?xml version="1.0" encoding="UTF-8" ?>
 <settings>
     <mirrors>
@@ -32,9 +32,10 @@ FROM --platform=${BUILDPLATFORM} ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ub
 ENV MAVEN_HOME="/opt/maven"
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 COPY --from=mirror-maven /usr/share/maven /opt/maven
-COPY --from=maven-config /opt/maven/conf/settings.xml /opt/maven/conf/settings.xml
+COPY --from=maven-config /root/.m2/settings.xml /root/.m2/settings.xml
 
 FROM ${IMAGE_REGISTRY}/${IMAGE_REPOSITORY_PREFIX}/ubuntu-jdk:24-8-${TARGETARCH} AS runtime
 ENV MAVEN_HOME="/opt/maven"
 ENV PATH="${MAVEN_HOME}/bin:${PATH}"
 COPY --from=ubuntu-maven /opt/maven /opt/maven
+COPY --from=ubuntu-maven /root/.m2/settings.xml /root/.m2/settings.xml
